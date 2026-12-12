@@ -10,36 +10,67 @@ Run it (terminal in the practice/pygame folder):
 
 Stuck? Ask your AI tutor: "I'm on TODO 1 of practice P2. Give me one hint, not the answer."
 """
+import random
 import pygame
 
 pygame.init()
-screen = pygame.display.set_mode((800, 600))
-pygame.display.set_caption("Click Counter")
-clock = pygame.time.Clock()
-font = pygame.font.SysFont(None, 72)
 
-clicks = 0
+WIDTH, HEIGHT = 800, 600
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Target Clicker Game")
+clock = pygame.time.Clock()
+
+font = pygame.font.SysFont(None, 48)
+small_font = pygame.font.SysFont(None, 28)
+
+score = 0
+misses = 0
+target_radius = 28
+target_pos = (
+    random.randint(target_radius + 20, WIDTH - target_radius - 20),
+    random.randint(target_radius + 60, HEIGHT - target_radius - 20),
+)
+
+
+def new_target_pos(radius: int) -> tuple[int, int]:
+    return (
+        random.randint(radius + 20, WIDTH - radius - 20),
+        random.randint(radius + 60, HEIGHT - radius - 20),
+    )
+
+
+def distance(p1: tuple[int, int], p2: tuple[int, int]) -> float:
+    return ((p1[0] - p2[0]) ** 2 + (p1[1] - p2[1]) ** 2) ** 0.5
+
 
 running = True
 while running:
-    # 1. EVENTS
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
-        # TODO 1: if this event is a mouse click, add 1 to clicks.
-        #   Hint: look at how QUIT is checked above. The mouse-click event is pygame.MOUSEBUTTONDOWN
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+            if distance(event.pos, target_pos) <= target_radius:
+                score += 1
+                target_pos = new_target_pos(target_radius)
+            else:
+                misses += 1
+        elif event.type == pygame.KEYDOWN and event.key == pygame.K_r:
+            score = 0
+            misses = 0
+            target_pos = new_target_pos(target_radius)
 
-    # 3. DRAW
-    screen.fill((30, 30, 46))
+    screen.fill((24, 24, 38))
 
-    # TODO 2: show the text "Clicks: 5" (with the real number) in the middle of the window.
-    #   Hint: text is made in two steps:
-    #         text = font.render(f"...", True, (255, 255, 255))     -> turns words into a picture
-    #         screen.blit(text, text.get_rect(center=(400, 300)))  -> sticks it on the screen
+    # Draw target
+    pygame.draw.circle(screen, (255, 195, 0), target_pos, target_radius)
+    pygame.draw.circle(screen, (255, 85, 85), target_pos, target_radius // 2)
 
-    # TODO 3 (extra): draw a small circle wherever you click.
-    #   Hint: event.pos gives the (x, y) of the click. Remember it in a list, then in DRAW:
-    #         pygame.draw.circle(screen, (255, 200, 0), (x, y), 10)
+    # Draw HUD
+    hud_surf = font.render(f"Score: {score}   Misses: {misses}", True, (240, 240, 245))
+    screen.blit(hud_surf, (20, 16))
+
+    hint_surf = small_font.render("Click the target • Press R to reset", True, (170, 175, 195))
+    screen.blit(hint_surf, (20, HEIGHT - 36))
 
     pygame.display.flip()
     clock.tick(60)
